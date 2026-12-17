@@ -18,3 +18,9 @@ modules.order
 /tests/test_read_wait
 /tests/test_stress
 /tests/test_capacity
+/envcheck/
+/logs/*
+!/logs/run-*/
+!/logs/30-hold-lock-*
+!/logs/31-hold-lock-*
+!/logs/32-fixed-*

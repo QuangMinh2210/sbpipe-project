@@ -1,0 +1,10 @@
+PRECONDITION: freshly loaded module, capacity=64
+Observed EF01: result=-1, errno=14
+PASS: EF01: inaccessible source returns EFAULT and preserves stream
+Observed EF02: result=-1, errno=14
+PASS: EF02: partly accessible source returns EFAULT and preserves stream
+Observed EF03: result=-1, errno=14
+PASS: EF03: inaccessible destination returns EFAULT and preserves stream
+Observed EF04: result=-1, errno=14
+PASS: EF04: partly accessible destination returns EFAULT and preserves stream
+ALL EFAULT TESTS PASSED

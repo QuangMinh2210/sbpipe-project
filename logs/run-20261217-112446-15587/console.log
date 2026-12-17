@@ -1,0 +1,378 @@
+Run ID: run-20261217-112446-15587
+Logs: /home/vboxuser/sbpipe-project/logs/run-20261217-112446-15587
+
+===== build_driver_clean (expected exit 0) =====
+Command: make -C driver clean
+make: Entering directory '/home/vboxuser/sbpipe-project/driver'
+make -C /lib/modules/7.0.0-48-generic/build M=/home/vboxuser/sbpipe-project/driver clean
+make[1]: Entering directory '/usr/src/linux-headers-7.0.0-48-generic'
+make[2]: Entering directory '/home/vboxuser/sbpipe-project/driver'
+  CLEAN   Module.symvers
+make[2]: Leaving directory '/home/vboxuser/sbpipe-project/driver'
+make[1]: Leaving directory '/usr/src/linux-headers-7.0.0-48-generic'
+make: Leaving directory '/home/vboxuser/sbpipe-project/driver'
+RESULT: build_driver_clean expected=0 actual=0 PASS
+
+===== build_driver (expected exit 0) =====
+Command: make -C driver
+make: Entering directory '/home/vboxuser/sbpipe-project/driver'
+make -C /lib/modules/7.0.0-48-generic/build M=/home/vboxuser/sbpipe-project/driver CC=x86_64-linux-gnu-gcc modules
+make[1]: Entering directory '/usr/src/linux-headers-7.0.0-48-generic'
+make[2]: Entering directory '/home/vboxuser/sbpipe-project/driver'
+  CC [M]  sbpipe.o
+  MODPOST Module.symvers
+  CC [M]  sbpipe.mod.o
+  CC [M]  .module-common.o
+  LD [M]  sbpipe.ko
+  BTF [M] sbpipe.ko
+Skipping BTF generation for sbpipe.ko due to unavailability of vmlinux
+make[2]: Leaving directory '/home/vboxuser/sbpipe-project/driver'
+make[1]: Leaving directory '/usr/src/linux-headers-7.0.0-48-generic'
+make: Leaving directory '/home/vboxuser/sbpipe-project/driver'
+RESULT: build_driver expected=0 actual=0 PASS
+
+===== build_experiment_clean (expected exit 0) =====
+Command: make -C experiments/hold_lock clean
+make: Entering directory '/home/vboxuser/sbpipe-project/experiments/hold_lock'
+make -C /lib/modules/7.0.0-48-generic/build M=/home/vboxuser/sbpipe-project/experiments/hold_lock clean
+make[1]: Entering directory '/usr/src/linux-headers-7.0.0-48-generic'
+make[2]: Entering directory '/home/vboxuser/sbpipe-project/experiments/hold_lock'
+  CLEAN   Module.symvers
+make[2]: Leaving directory '/home/vboxuser/sbpipe-project/experiments/hold_lock'
+make[1]: Leaving directory '/usr/src/linux-headers-7.0.0-48-generic'
+make: Leaving directory '/home/vboxuser/sbpipe-project/experiments/hold_lock'
+RESULT: build_experiment_clean expected=0 actual=0 PASS
+
+===== build_experiment (expected exit 0) =====
+Command: make -C experiments/hold_lock
+make: Entering directory '/home/vboxuser/sbpipe-project/experiments/hold_lock'
+make -C /lib/modules/7.0.0-48-generic/build M=/home/vboxuser/sbpipe-project/experiments/hold_lock CC=x86_64-linux-gnu-gcc modules
+make[1]: Entering directory '/usr/src/linux-headers-7.0.0-48-generic'
+make[2]: Entering directory '/home/vboxuser/sbpipe-project/experiments/hold_lock'
+  CC [M]  sbpipe.o
+  MODPOST Module.symvers
+  CC [M]  sbpipe.mod.o
+  CC [M]  .module-common.o
+  LD [M]  sbpipe.ko
+  BTF [M] sbpipe.ko
+Skipping BTF generation for sbpipe.ko due to unavailability of vmlinux
+make[2]: Leaving directory '/home/vboxuser/sbpipe-project/experiments/hold_lock'
+make[1]: Leaving directory '/usr/src/linux-headers-7.0.0-48-generic'
+make: Leaving directory '/home/vboxuser/sbpipe-project/experiments/hold_lock'
+RESULT: build_experiment expected=0 actual=0 PASS
+
+===== build_test_basic (expected exit 0) =====
+Command: gcc -std=c11 -Wall -Wextra -Werror -O2 -pthread tests/test_basic.c -o tests/test_basic
+RESULT: build_test_basic expected=0 actual=0 PASS
+
+===== build_test_nonblock (expected exit 0) =====
+Command: gcc -std=c11 -Wall -Wextra -Werror -O2 -pthread tests/test_nonblock.c -o tests/test_nonblock
+RESULT: build_test_nonblock expected=0 actual=0 PASS
+
+===== build_test_signal (expected exit 0) =====
+Command: gcc -std=c11 -Wall -Wextra -Werror -O2 -pthread tests/test_signal.c -o tests/test_signal
+RESULT: build_test_signal expected=0 actual=0 PASS
+
+===== build_test_atomic_nonblock (expected exit 0) =====
+Command: gcc -std=c11 -Wall -Wextra -Werror -O2 -pthread tests/test_atomic_nonblock.c -o tests/test_atomic_nonblock
+RESULT: build_test_atomic_nonblock expected=0 actual=0 PASS
+
+===== build_test_atomic_blocking (expected exit 0) =====
+Command: gcc -std=c11 -Wall -Wextra -Werror -O2 -pthread tests/test_atomic_blocking.c -o tests/test_atomic_blocking
+RESULT: build_test_atomic_blocking expected=0 actual=0 PASS
+
+===== build_test_poll (expected exit 0) =====
+Command: gcc -std=c11 -Wall -Wextra -Werror -O2 -pthread tests/test_poll.c -o tests/test_poll
+RESULT: build_test_poll expected=0 actual=0 PASS
+
+===== build_test_poll_wakeup (expected exit 0) =====
+Command: gcc -std=c11 -Wall -Wextra -Werror -O2 -pthread tests/test_poll_wakeup.c -o tests/test_poll_wakeup
+RESULT: build_test_poll_wakeup expected=0 actual=0 PASS
+
+===== build_test_efault (expected exit 0) =====
+Command: gcc -std=c11 -Wall -Wextra -Werror -O2 -pthread tests/test_efault.c -o tests/test_efault
+RESULT: build_test_efault expected=0 actual=0 PASS
+
+===== build_test_read_wait (expected exit 0) =====
+Command: gcc -std=c11 -Wall -Wextra -Werror -O2 -pthread tests/test_read_wait.c -o tests/test_read_wait
+RESULT: build_test_read_wait expected=0 actual=0 PASS
+
+===== build_test_capacity (expected exit 0) =====
+Command: gcc -std=c11 -Wall -Wextra -Werror -O2 -pthread tests/test_capacity.c -o tests/test_capacity
+RESULT: build_test_capacity expected=0 actual=0 PASS
+
+===== build_test_stress (expected exit 0) =====
+Command: gcc -std=c11 -Wall -Wextra -Werror -O2 -pthread tests/test_stress.c -o tests/test_stress
+RESULT: build_test_stress expected=0 actual=0 PASS
+
+===== lifecycle (expected exit 0) =====
+Command: bash tests/test_lifecycle.sh
+PRECONDITION: module unloaded; no existing sbpipe nodes
+Observed device numbers: 239:0 and 239:1
+PASS: LC01: module, device class, nodes and device-number registration exist
+Action: try rmmod with /dev/sbpipe0 open for read
+rmmod: ERROR: Module sbpipe is in use
+PASS: unload rejected while /dev/sbpipe0 was open for read
+Action: try rmmod with /dev/sbpipe1 open for read
+rmmod: ERROR: Module sbpipe is in use
+PASS: unload rejected while /dev/sbpipe1 was open for read
+Action: try rmmod with /dev/sbpipe0 open for write
+rmmod: ERROR: Module sbpipe is in use
+PASS: unload rejected while /dev/sbpipe0 was open for write
+Action: try rmmod with /dev/sbpipe1 open for write
+rmmod: ERROR: Module sbpipe is in use
+PASS: unload rejected while /dev/sbpipe1 was open for write
+PASS: LC02: read-only opens on either device prevent unload
+PASS: LC03: write-only opens on either device prevent unload
+PASS: LC04: unload succeeds after close; registered resources disappear
+Observed device numbers: 239:0 and 239:1
+PASS: LC05: loading and unloading again succeeds without stale resources
+ALL LIFECYCLE TESTS PASSED
+RESULT: lifecycle expected=0 actual=0 PASS
+
+===== basic (expected exit 0) =====
+Command: ./tests/test_basic
+PASS: PRECONDITION: two distinct character devices, empty, capacity=64
+PASS: BC01: zero-byte I/O returns zero and leaves empty buffers unchanged
+Observed dev0 SEEK_SET: result=-1, errno=29
+Observed dev0 SEEK_CUR: result=-1, errno=29
+Observed dev0 SEEK_END: result=-1, errno=29
+Observed dev1 SEEK_SET: result=-1, errno=29
+Observed dev1 SEEK_CUR: result=-1, errno=29
+Observed dev1 SEEK_END: result=-1, errno=29
+PASS: BC02: all three seek modes return ESPIPE on both devices
+PASS: BC03: FIFO consumption, short reads and per-device data isolation
+PASS: BC04: full device 0 does not affect device 1; zero write preserves data
+ALL BASIC TESTS PASSED
+RESULT: basic expected=0 actual=0 PASS
+
+===== nonblock (expected exit 0) =====
+Command: ./tests/test_nonblock
+PASS: PRECONDITION: node is a character device
+PASS: NB01: empty read with a writer returns EAGAIN
+PASS: SETUP: write 64 bytes into the empty buffer
+PASS: NB02: full-buffer write returns EAGAIN
+PASS: NB03: failed write leaves the original data intact
+PASS: NB04: drained buffer returns EAGAIN while writer is open
+PASS: EOF01: empty read without writers returns EOF
+ALL NONBLOCK TESTS PASSED
+RESULT: nonblock expected=0 actual=0 PASS
+
+===== signal (expected exit 0) =====
+Command: ./tests/test_signal
+PASS: install signal handler
+PASS: PRECONDITION: node is a character device
+PASS: PRECONDITION: buffer is empty and writer is open
+Observed: result=-1, errno=4, signal_seen=1
+PASS: SIG01: blocked read interrupted with EINTR
+PASS: close blocking descriptor
+PASS: SETUP: fill the 64-byte buffer
+Observed: result=-1, errno=4, signal_seen=1
+PASS: SIG02: blocked write interrupted with EINTR
+PASS: close blocking descriptor
+PASS: SIG03: interrupted write leaves original data intact
+PASS: close keeper
+ALL SIGNAL TESTS PASSED
+RESULT: signal expected=0 actual=0 PASS
+
+===== atomic_nonblock (expected exit 0) =====
+Command: ./tests/test_atomic_nonblock
+PASS: preconditions (requires capacity=64)
+PASS: AT01 lengths 1..64 return EAGAIN when one byte short
+PASS: AT02 rejected writes leave the stream unchanged
+PASS: AT03 lengths 1..64 write fully when space is sufficient
+PASS: AT04 requests larger than 64 may write partially
+ALL ATOMIC NONBLOCK TESTS PASSED
+RESULT: atomic_nonblock expected=0 actual=0 PASS
+
+===== atomic_blocking (expected exit 0) =====
+Command: ./tests/test_atomic_blocking
+PASS: PRECONDITION: character device (requires capacity=64)
+PASS: PRECONDITION: buffer starts empty
+PASS: SETUP: write 48 A bytes, leaving 16 free
+PASS: writer thread started
+PASS: AB01: 32-byte write waits with only 16 free
+PASS: read 8 A bytes, leaving 24 free
+PASS: AB02: writer still waits with only 24 free
+PASS: read 8 more A bytes, leaving 32 free
+Observed writer result=32, errno=0
+PASS: AB03: writer wakes and writes all 32 bytes
+PASS: AB04: stream is exactly 32 A bytes followed by 32 B bytes
+PASS: AB05: no extra bytes remain
+PASS: close device
+ALL ATOMIC BLOCKING TESTS PASSED
+RESULT: atomic_blocking expected=0 actual=0 PASS
+
+===== poll (expected exit 0) =====
+Command: ./tests/test_poll
+PASS: PRECONDITION: character device (requires capacity=64)
+PASS: PRECONDITION: buffer starts empty
+PASS: PL01: empty buffer is writable, not readable
+PASS: PL02: empty buffer with a writer times out for POLLIN
+PASS: SETUP: write 16 bytes
+PASS: PL03: partial buffer is readable and writable
+PASS: SETUP: fill all 64 bytes
+PASS: PL04: full buffer is readable, not writable
+PASS: PL05: full buffer times out for POLLOUT
+PASS: SETUP: free one byte
+PASS: PL06: one free byte makes POLLOUT ready
+PASS: PL07: POLLOUT does not guarantee space for a 2-byte atomic write
+PASS: SETUP: drain the remaining 63 original bytes
+PASS: PL08: drained buffer is writable, not readable
+PASS: SETUP: leave Q buffered before closing the last writer
+PASS: close last writer
+PASS: PL09: buffered data and no writers give POLLIN plus POLLHUP
+PASS: read buffered Q
+PASS: PL10: empty buffer without writers gives POLLHUP
+PASS: read returns EOF after POLLHUP
+PASS: close reader
+ALL POLL STATE TESTS PASSED
+RESULT: poll expected=0 actual=0 PASS
+
+===== poll_wakeup (expected exit 0) =====
+Command: ./tests/test_poll_wakeup
+PASS: PRECONDITION: character device (requires capacity=64)
+PASS: PRECONDITION: empty buffer
+PASS: start clock
+PASS: end clock
+Observed: poll=1, revents=0x1, elapsed=173.3 ms, errno=0
+Action: result=1, errno=0
+PASS: background action completed
+PASS: poll returned the expected event
+PASS: PW01: POLLIN wakes promptly after data is written
+PASS: read the Q byte
+PASS: SETUP: fill 64 bytes
+PASS: start clock
+PASS: end clock
+Observed: poll=1, revents=0x4, elapsed=151.1 ms, errno=0
+Action: result=1, errno=0
+PASS: background action completed
+PASS: poll returned the expected event
+PASS: PW02: POLLOUT wakes promptly after space is freed
+PASS: background reader received A
+PASS: drain the remaining 63 A bytes
+PASS: start clock
+PASS: end clock
+Observed: poll=1, revents=0x10, elapsed=180.5 ms, errno=0
+Action: result=0, errno=0
+PASS: background action completed
+PASS: poll returned the expected event
+PASS: PW03: POLLHUP wakes promptly when the last writer closes
+PASS: read returns EOF
+PASS: close reader
+ALL POLL WAKEUP TESTS PASSED
+RESULT: poll_wakeup expected=0 actual=0 PASS
+
+===== efault (expected exit 0) =====
+Command: ./tests/test_efault
+PRECONDITION: freshly loaded module, capacity=64
+Observed EF01: result=-1, errno=14
+PASS: EF01: inaccessible source returns EFAULT and preserves stream
+Observed EF02: result=-1, errno=14
+PASS: EF02: partly accessible source returns EFAULT and preserves stream
+Observed EF03: result=-1, errno=14
+PASS: EF03: inaccessible destination returns EFAULT and preserves stream
+Observed EF04: result=-1, errno=14
+PASS: EF04: partly accessible destination returns EFAULT and preserves stream
+ALL EFAULT TESTS PASSED
+RESULT: efault expected=0 actual=0 PASS
+
+===== read_wait (expected exit 0) =====
+Command: ./tests/test_read_wait
+PASS: PRECONDITION: blocking reader on an empty character device
+PASS: RW01a: empty read waits while writers are open
+Observed read: result=5, errno=0
+PASS: RW01b: writing data wakes the reader with the correct bytes
+PASS: RW02a: drained buffer waits with two writers
+PASS: RW02b: closing one writer does not cause EOF
+Observed read: result=0, errno=0
+PASS: RW02c: closing the last writer wakes the reader with EOF
+PASS: RW03: buffered bytes remain readable after the last writer closes
+PASS: RW04: writer counts are independent between devices
+ALL READ WAIT AND EOF TESTS PASSED
+RESULT: read_wait expected=0 actual=0 PASS
+
+===== capacity_64 (expected exit 0) =====
+Command: ./tests/test_capacity 64
+PASS: CA01: module capacity=64 matches expected value
+Observed /dev/sbpipe0: eight full-buffer and wraparound rounds passed
+Observed /dev/sbpipe1: eight full-buffer and wraparound rounds passed
+PASS: CA02: both devices hold exactly capacity bytes
+PASS: CA03: binary data and FIFO order survive repeated wraparound
+PASS: CA04: every drained buffer is empty with no extra bytes
+ALL CAPACITY TESTS PASSED
+RESULT: capacity_64 expected=0 actual=0 PASS
+
+===== capacity_97 (expected exit 0) =====
+Command: ./tests/test_capacity 97
+PASS: CA01: module capacity=97 matches expected value
+Observed /dev/sbpipe0: eight full-buffer and wraparound rounds passed
+Observed /dev/sbpipe1: eight full-buffer and wraparound rounds passed
+PASS: CA02: both devices hold exactly capacity bytes
+PASS: CA03: binary data and FIFO order survive repeated wraparound
+PASS: CA04: every drained buffer is empty with no extra bytes
+ALL CAPACITY TESTS PASSED
+RESULT: capacity_97 expected=0 actual=0 PASS
+
+===== capacity_default (expected exit 0) =====
+Command: ./tests/test_capacity 4096
+PASS: CA01: module capacity=4096 matches expected value
+Observed /dev/sbpipe0: eight full-buffer and wraparound rounds passed
+Observed /dev/sbpipe1: eight full-buffer and wraparound rounds passed
+PASS: CA02: both devices hold exactly capacity bytes
+PASS: CA03: binary data and FIFO order survive repeated wraparound
+PASS: CA04: every drained buffer is empty with no extra bytes
+ALL CAPACITY TESTS PASSED
+RESULT: capacity_default expected=0 actual=0 PASS
+
+===== stress_4w4r_60s (expected exit 0) =====
+Command: ./tests/test_stress 60
+START: 4 writers + 4 readers, 60 seconds, 64-byte records
+RUNNING: 10.0 seconds
+RUNNING: 20.0 seconds
+RUNNING: 30.0 seconds
+RUNNING: 40.0 seconds
+RUNNING: 50.0 seconds
+RUNNING: 60.0 seconds
+Writer 0: written=3001104, verified=3001104
+Reader 0: received=3122943
+Writer 1: written=3126136, verified=3126136
+Reader 1: received=2890180
+Writer 2: written=3235168, verified=3235168
+Reader 2: received=2892331
+Writer 3: written=2690542, verified=2690542
+Reader 3: received=3147496
+PASS: ST01: all four writers and all four readers participated
+PASS: ST02: no corrupted or interleaved records
+PASS: ST03: no duplicate or missing records
+PASS: ST04: all readers drained the stream and reached EOF
+PASS: ST05: active duration 60.031 seconds (requested 60)
+TOTAL: 12052950 records, 771388800 bytes
+ALL STRESS TESTS PASSED
+RESULT: stress_4w4r_60s expected=0 actual=0 PASS
+
+===== mutation_read_wait (expected exit 124) =====
+Command: ./tests/test_read_wait
+PASS: PRECONDITION: blocking reader on an empty character device
+PASS: RW01a: empty read waits while writers are open
+RESULT: mutation_read_wait expected=124 actual=124 PASS
+
+===== read_wait_after_fix (expected exit 0) =====
+Command: ./tests/test_read_wait
+PASS: PRECONDITION: blocking reader on an empty character device
+PASS: RW01a: empty read waits while writers are open
+Observed read: result=5, errno=0
+PASS: RW01b: writing data wakes the reader with the correct bytes
+PASS: RW02a: drained buffer waits with two writers
+PASS: RW02b: closing one writer does not cause EOF
+Observed read: result=0, errno=0
+PASS: RW02c: closing the last writer wakes the reader with EOF
+PASS: RW03: buffered bytes remain readable after the last writer closes
+PASS: RW04: writer counts are independent between devices
+ALL READ WAIT AND EOF TESTS PASSED
+RESULT: read_wait_after_fix expected=0 actual=0 PASS
+PASS: no Oops, BUG or WARNING in the test window
+
+ALL CHECKS PASSED: 31 command checks plus kernel log check
+Logs: /home/vboxuser/sbpipe-project/logs/run-20261217-112446-15587
+Runner exit code: 0

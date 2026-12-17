@@ -1,0 +1,8 @@
+PASS: PRECONDITION: node is a character device
+PASS: NB01: empty read with a writer returns EAGAIN
+PASS: SETUP: write 64 bytes into the empty buffer
+PASS: NB02: full-buffer write returns EAGAIN
+PASS: NB03: failed write leaves the original data intact
+PASS: NB04: drained buffer returns EAGAIN while writer is open
+PASS: EOF01: empty read without writers returns EOF
+ALL NONBLOCK TESTS PASSED

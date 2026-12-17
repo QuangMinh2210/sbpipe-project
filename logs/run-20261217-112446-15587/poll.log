@@ -1,0 +1,22 @@
+PASS: PRECONDITION: character device (requires capacity=64)
+PASS: PRECONDITION: buffer starts empty
+PASS: PL01: empty buffer is writable, not readable
+PASS: PL02: empty buffer with a writer times out for POLLIN
+PASS: SETUP: write 16 bytes
+PASS: PL03: partial buffer is readable and writable
+PASS: SETUP: fill all 64 bytes
+PASS: PL04: full buffer is readable, not writable
+PASS: PL05: full buffer times out for POLLOUT
+PASS: SETUP: free one byte
+PASS: PL06: one free byte makes POLLOUT ready
+PASS: PL07: POLLOUT does not guarantee space for a 2-byte atomic write
+PASS: SETUP: drain the remaining 63 original bytes
+PASS: PL08: drained buffer is writable, not readable
+PASS: SETUP: leave Q buffered before closing the last writer
+PASS: close last writer
+PASS: PL09: buffered data and no writers give POLLIN plus POLLHUP
+PASS: read buffered Q
+PASS: PL10: empty buffer without writers gives POLLHUP
+PASS: read returns EOF after POLLHUP
+PASS: close reader
+ALL POLL STATE TESTS PASSED

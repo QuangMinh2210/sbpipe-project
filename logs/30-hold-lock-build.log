@@ -1,0 +1,14 @@
+make: Entering directory '/home/vboxuser/sbpipe-project/experiments/hold_lock'
+make -C /lib/modules/7.0.0-48-generic/build M=/home/vboxuser/sbpipe-project/experiments/hold_lock CC=x86_64-linux-gnu-gcc modules
+make[1]: Entering directory '/usr/src/linux-headers-7.0.0-48-generic'
+make[2]: Entering directory '/home/vboxuser/sbpipe-project/experiments/hold_lock'
+  CC [M]  sbpipe.o
+  MODPOST Module.symvers
+  CC [M]  sbpipe.mod.o
+  CC [M]  .module-common.o
+  LD [M]  sbpipe.ko
+  BTF [M] sbpipe.ko
+Skipping BTF generation for sbpipe.ko due to unavailability of vmlinux
+make[2]: Leaving directory '/home/vboxuser/sbpipe-project/experiments/hold_lock'
+make[1]: Leaving directory '/usr/src/linux-headers-7.0.0-48-generic'
+make: Leaving directory '/home/vboxuser/sbpipe-project/experiments/hold_lock'

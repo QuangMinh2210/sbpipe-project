@@ -1,0 +1,13 @@
+122-
+123-        /* Release the lock before waiting. */
+124-        mutex_unlock(&dev->lock);
+125-
+126:        ret = wait_event_interruptible(dev->readq,
+127-                READ_ONCE(dev->used) > 0 ||
+128-                READ_ONCE(dev->writers) == 0);
+129-
+130-        if (ret)
+131-            return -ERESTARTSYS;
+132-
+133-        /* Loop back, acquire the lock, and recheck. */
+134-    }

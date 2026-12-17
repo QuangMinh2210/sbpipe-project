@@ -1,0 +1,2 @@
+0x0000000000000194: sbpipe_write at /home/vboxuser/sbpipe-project/experiments/hold_lock/sbpipe.c:188 (discriminator 1)
+0x0000000000000538: sbpipe_read at /home/vboxuser/sbpipe-project/experiments/hold_lock/sbpipe.c:125 (discriminator 31)

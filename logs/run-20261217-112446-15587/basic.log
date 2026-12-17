@@ -1,0 +1,12 @@
+PASS: PRECONDITION: two distinct character devices, empty, capacity=64
+PASS: BC01: zero-byte I/O returns zero and leaves empty buffers unchanged
+Observed dev0 SEEK_SET: result=-1, errno=29
+Observed dev0 SEEK_CUR: result=-1, errno=29
+Observed dev0 SEEK_END: result=-1, errno=29
+Observed dev1 SEEK_SET: result=-1, errno=29
+Observed dev1 SEEK_CUR: result=-1, errno=29
+Observed dev1 SEEK_END: result=-1, errno=29
+PASS: BC02: all three seek modes return ESPIPE on both devices
+PASS: BC03: FIFO consumption, short reads and per-device data isolation
+PASS: BC04: full device 0 does not affect device 1; zero write preserves data
+ALL BASIC TESTS PASSED

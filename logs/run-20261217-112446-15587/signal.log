@@ -1,0 +1,13 @@
+PASS: install signal handler
+PASS: PRECONDITION: node is a character device
+PASS: PRECONDITION: buffer is empty and writer is open
+Observed: result=-1, errno=4, signal_seen=1
+PASS: SIG01: blocked read interrupted with EINTR
+PASS: close blocking descriptor
+PASS: SETUP: fill the 64-byte buffer
+Observed: result=-1, errno=4, signal_seen=1
+PASS: SIG02: blocked write interrupted with EINTR
+PASS: close blocking descriptor
+PASS: SIG03: interrupted write leaves original data intact
+PASS: close keeper
+ALL SIGNAL TESTS PASSED

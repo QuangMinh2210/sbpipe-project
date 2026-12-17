@@ -1,0 +1,36 @@
+[17159.273999] sbpipe-test: BEGIN run-20261217-112446-15587
+[17165.228215] sbpipe: loaded, 2 devices, capacity=64, major=239
+[17165.275473] sbpipe: unloaded
+[17165.307715] sbpipe: loaded, 2 devices, capacity=64, major=239
+[17165.329827] sbpipe: unloaded
+[17165.376323] sbpipe: loaded, 2 devices, capacity=64, major=239
+[17165.416740] sbpipe: unloaded
+[17165.446169] sbpipe: loaded, 2 devices, capacity=64, major=239
+[17165.489859] sbpipe: unloaded
+[17165.516127] sbpipe: loaded, 2 devices, capacity=64, major=239
+[17165.628586] sbpipe: unloaded
+[17165.661042] sbpipe: loaded, 2 devices, capacity=64, major=239
+[17165.696478] sbpipe: unloaded
+[17165.720688] sbpipe: loaded, 2 devices, capacity=64, major=239
+[17166.167262] sbpipe: unloaded
+[17166.198166] sbpipe: loaded, 2 devices, capacity=64, major=239
+[17166.287215] sbpipe: unloaded
+[17166.315207] sbpipe: loaded, 2 devices, capacity=64, major=239
+[17166.851039] sbpipe: unloaded
+[17166.890407] sbpipe: loaded, 2 devices, capacity=64, major=239
+[17166.921857] sbpipe: unloaded
+[17166.953453] sbpipe: loaded, 2 devices, capacity=64, major=239
+[17167.655616] sbpipe: unloaded
+[17167.687466] sbpipe: loaded, 2 devices, capacity=64, major=239
+[17167.728066] sbpipe: unloaded
+[17167.762121] sbpipe: loaded, 2 devices, capacity=97, major=239
+[17167.797824] sbpipe: unloaded
+[17167.824206] sbpipe: loaded, 2 devices, capacity=4096, major=239
+[17167.857998] sbpipe: unloaded
+[17167.885672] sbpipe: loaded, 2 devices, capacity=4096, major=239
+[17227.962144] sbpipe: unloaded
+[17227.990948] sbpipe: loaded, 2 devices, capacity=64, major=239
+[17238.038887] sbpipe: unloaded
+[17238.072385] sbpipe: loaded, 2 devices, capacity=64, major=239
+[17238.758541] sbpipe: unloaded
+[17238.778601] sbpipe-test: END run-20261217-112446-15587

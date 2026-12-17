@@ -1,0 +1,11 @@
+PASS: PRECONDITION: blocking reader on an empty character device
+PASS: RW01a: empty read waits while writers are open
+Observed read: result=5, errno=0
+PASS: RW01b: writing data wakes the reader with the correct bytes
+PASS: RW02a: drained buffer waits with two writers
+PASS: RW02b: closing one writer does not cause EOF
+Observed read: result=0, errno=0
+PASS: RW02c: closing the last writer wakes the reader with EOF
+PASS: RW03: buffered bytes remain readable after the last writer closes
+PASS: RW04: writer counts are independent between devices
+ALL READ WAIT AND EOF TESTS PASSED

@@ -1,0 +1,14 @@
+PASS: PRECONDITION: character device (requires capacity=64)
+PASS: PRECONDITION: buffer starts empty
+PASS: SETUP: write 48 A bytes, leaving 16 free
+PASS: writer thread started
+PASS: AB01: 32-byte write waits with only 16 free
+PASS: read 8 A bytes, leaving 24 free
+PASS: AB02: writer still waits with only 24 free
+PASS: read 8 more A bytes, leaving 32 free
+Observed writer result=32, errno=0
+PASS: AB03: writer wakes and writes all 32 bytes
+PASS: AB04: stream is exactly 32 A bytes followed by 32 B bytes
+PASS: AB05: no extra bytes remain
+PASS: close device
+ALL ATOMIC BLOCKING TESTS PASSED

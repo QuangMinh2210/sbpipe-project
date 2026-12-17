@@ -1,0 +1,17 @@
+--- driver/sbpipe.c	2026-12-17 09:23:21.427354333 +0000
++++ experiments/hold_lock/sbpipe.c	2026-12-17 10:31:07.911232775 +0000
+@@ -121,12 +121,13 @@
+         }
+ 
+         /* Release the lock before waiting. */
+-        mutex_unlock(&dev->lock);
+ 
+         ret = wait_event_interruptible(dev->readq,
+                 READ_ONCE(dev->used) > 0 ||
+                 READ_ONCE(dev->writers) == 0);
+ 
++
++        mutex_unlock(&dev->lock);
+         if (ret)
+             return -ERESTARTSYS;
+ 

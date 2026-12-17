@@ -1,0 +1,3 @@
+PASS: PRECONDITION: blocking reader on an empty character device
+PASS: RW01a: empty read waits while writers are open
+Test exit code: 124

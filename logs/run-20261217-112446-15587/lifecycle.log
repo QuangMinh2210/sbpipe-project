@@ -1,0 +1,21 @@
+PRECONDITION: module unloaded; no existing sbpipe nodes
+Observed device numbers: 239:0 and 239:1
+PASS: LC01: module, device class, nodes and device-number registration exist
+Action: try rmmod with /dev/sbpipe0 open for read
+rmmod: ERROR: Module sbpipe is in use
+PASS: unload rejected while /dev/sbpipe0 was open for read
+Action: try rmmod with /dev/sbpipe1 open for read
+rmmod: ERROR: Module sbpipe is in use
+PASS: unload rejected while /dev/sbpipe1 was open for read
+Action: try rmmod with /dev/sbpipe0 open for write
+rmmod: ERROR: Module sbpipe is in use
+PASS: unload rejected while /dev/sbpipe0 was open for write
+Action: try rmmod with /dev/sbpipe1 open for write
+rmmod: ERROR: Module sbpipe is in use
+PASS: unload rejected while /dev/sbpipe1 was open for write
+PASS: LC02: read-only opens on either device prevent unload
+PASS: LC03: write-only opens on either device prevent unload
+PASS: LC04: unload succeeds after close; registered resources disappear
+Observed device numbers: 239:0 and 239:1
+PASS: LC05: loading and unloading again succeeds without stale resources
+ALL LIFECYCLE TESTS PASSED

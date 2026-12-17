@@ -1,0 +1,22 @@
+START: 4 writers + 4 readers, 60 seconds, 64-byte records
+RUNNING: 10.0 seconds
+RUNNING: 20.0 seconds
+RUNNING: 30.0 seconds
+RUNNING: 40.0 seconds
+RUNNING: 50.0 seconds
+RUNNING: 60.0 seconds
+Writer 0: written=3001104, verified=3001104
+Reader 0: received=3122943
+Writer 1: written=3126136, verified=3126136
+Reader 1: received=2890180
+Writer 2: written=3235168, verified=3235168
+Reader 2: received=2892331
+Writer 3: written=2690542, verified=2690542
+Reader 3: received=3147496
+PASS: ST01: all four writers and all four readers participated
+PASS: ST02: no corrupted or interleaved records
+PASS: ST03: no duplicate or missing records
+PASS: ST04: all readers drained the stream and reached EOF
+PASS: ST05: active duration 60.031 seconds (requested 60)
+TOTAL: 12052950 records, 771388800 bytes
+ALL STRESS TESTS PASSED

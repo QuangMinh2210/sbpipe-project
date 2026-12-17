@@ -1,0 +1,6 @@
+PASS: preconditions (requires capacity=64)
+PASS: AT01 lengths 1..64 return EAGAIN when one byte short
+PASS: AT02 rejected writes leave the stream unchanged
+PASS: AT03 lengths 1..64 write fully when space is sufficient
+PASS: AT04 requests larger than 64 may write partially
+ALL ATOMIC NONBLOCK TESTS PASSED

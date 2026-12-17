@@ -1,0 +1,39 @@
+   170	static ssize_t sbpipe_write(struct file *file, const char __user *buf,
+   171	                           size_t count, loff_t *ppos)
+   172	{
+   173	    struct sbpipe_dev *dev = file->private_data;
+   174	    char *tmp;
+   175	    size_t available, needed, n, first;
+   176	    ssize_t ret;
+   177	
+   178	    if (count == 0)
+   179	        return 0;
+   180	
+   181	    /*
+   182	     * Small writes require space for the whole request.
+   183	     * Large writes may proceed when at least one byte fits.
+   184	     */
+   185	    needed = count <= SBPIPE_ATOMIC_LIMIT ? count : 1;
+   186	
+   187	    for (;;) {
+   188	        if (mutex_lock_interruptible(&dev->lock))
+   189	            return -ERESTARTSYS;
+   190	
+   191	        available = capacity - dev->used;
+   192	
+   193	        if (available >= needed)
+   194	            break;
+   195	
+   196	        if (file->f_flags & O_NONBLOCK) {
+   197	            mutex_unlock(&dev->lock);
+   198	            return -EAGAIN;
+   199	        }
+   200	
+   201	        /* Release the lock before waiting. */
+   202	        mutex_unlock(&dev->lock);
+   203	
+   204	        ret = wait_event_interruptible(dev->writeq,
+   205	                capacity - READ_ONCE(dev->used) >= needed);
+   206	
+   207	        if (ret)
+   208	            return -ERESTARTSYS;

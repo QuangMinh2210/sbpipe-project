@@ -1,0 +1,7 @@
+PASS: CA01: module capacity=64 matches expected value
+Observed /dev/sbpipe0: eight full-buffer and wraparound rounds passed
+Observed /dev/sbpipe1: eight full-buffer and wraparound rounds passed
+PASS: CA02: both devices hold exactly capacity bytes
+PASS: CA03: binary data and FIFO order survive repeated wraparound
+PASS: CA04: every drained buffer is empty with no extra bytes
+ALL CAPACITY TESTS PASSED

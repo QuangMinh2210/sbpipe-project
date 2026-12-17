@@ -1,0 +1,30 @@
+PASS: PRECONDITION: character device (requires capacity=64)
+PASS: PRECONDITION: empty buffer
+PASS: start clock
+PASS: end clock
+Observed: poll=1, revents=0x1, elapsed=173.3 ms, errno=0
+Action: result=1, errno=0
+PASS: background action completed
+PASS: poll returned the expected event
+PASS: PW01: POLLIN wakes promptly after data is written
+PASS: read the Q byte
+PASS: SETUP: fill 64 bytes
+PASS: start clock
+PASS: end clock
+Observed: poll=1, revents=0x4, elapsed=151.1 ms, errno=0
+Action: result=1, errno=0
+PASS: background action completed
+PASS: poll returned the expected event
+PASS: PW02: POLLOUT wakes promptly after space is freed
+PASS: background reader received A
+PASS: drain the remaining 63 A bytes
+PASS: start clock
+PASS: end clock
+Observed: poll=1, revents=0x10, elapsed=180.5 ms, errno=0
+Action: result=0, errno=0
+PASS: background action completed
+PASS: poll returned the expected event
+PASS: PW03: POLLHUP wakes promptly when the last writer closes
+PASS: read returns EOF
+PASS: close reader
+ALL POLL WAKEUP TESTS PASSED
