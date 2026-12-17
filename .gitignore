@@ -17,3 +17,4 @@ modules.order
 /tests/test_basic
 /tests/test_read_wait
 /tests/test_stress
+/tests/test_capacity
