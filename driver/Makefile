@@ -1,5 +1,5 @@
 KDIR ?= /lib/modules/7.0.0-48-generic/build
-obj-m += simplebuf.o
+obj-m += sbpipe.o
 PWD := /home/vboxuser/sbpipe-project/driver
 CC := x86_64-linux-gnu-gcc
 

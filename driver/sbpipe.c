@@ -1,4 +1,4 @@
-/* ELT3297: simplebuf - a memory-backed character device
+/* ELT3297: sbpipe - a memory-backed character device
  * Two devices */
 #include <linux/init.h>
 #include <linux/module.h>
@@ -15,46 +15,46 @@ static int trace;
 module_param(trace, int, 0444);
 MODULE_PARM_DESC(trace, "log each callback: 0 = off, 1 = on");
 
-struct simplebuf_dev {
+struct sbpipe_dev {
 	char	data[BUF_SIZE];		/* the bytes          */
 	size_t	len;			/* how many are valid */
 	struct cdev cdev;		/* its entry in the char-device map */
 };
 
-static struct simplebuf_dev devs[NDEVS];	/* one per device: state is not shared */
+static struct sbpipe_dev devs[NDEVS];	/* one per device: state is not shared */
 static dev_t base_dev;			/* our first number: the kernel picks it */
-static struct class *sb_class;		/* /sys/class/simplebuf */
+static struct class *sb_class;		/* /sys/class/sbpipe */
 
 static dev_t sb_devt(int i)		/* the number of device i */
 {
 	return MKDEV(MAJOR(base_dev), MINOR(base_dev) + i);
 }
 
-static int simplebuf_open(struct inode *inode, struct file *file)
+static int sbpipe_open(struct inode *inode, struct file *file)
 {
-	struct simplebuf_dev *dev =		/* 1 find */
-		container_of(inode->i_cdev, struct simplebuf_dev, cdev);
+	struct sbpipe_dev *dev =		/* 1 find */
+		container_of(inode->i_cdev, struct sbpipe_dev, cdev);
 
 	file->private_data = dev;		/* 2 park */
 	if (trace)
-		pr_info("simplebuf: open, minor %u (dev %td)\n",
+		pr_info("sbpipe: open, minor %u (dev %td)\n",
 			iminor(inode), dev - devs);
 	return 0;
 }
 
-static int simplebuf_release(struct inode *inode, struct file *file)
+static int sbpipe_release(struct inode *inode, struct file *file)
 {
-	struct simplebuf_dev *dev = file->private_data;
+	struct sbpipe_dev *dev = file->private_data;
 
 	if (trace)
-		pr_info("simplebuf: release, dev %td\n", dev - devs);
+		pr_info("sbpipe: release, dev %td\n", dev - devs);
 	return 0;
 }
 
-static ssize_t simplebuf_read(struct file *file, char __user *buf,
+static ssize_t sbpipe_read(struct file *file, char __user *buf,
 			      size_t count, loff_t *ppos)
 {
-	struct simplebuf_dev *dev = file->private_data;	/* 3 use */
+	struct sbpipe_dev *dev = file->private_data;	/* 3 use */
 	size_t n;
 
 	if (*ppos >= dev->len)				/* 1 EOF     */
@@ -66,10 +66,10 @@ static ssize_t simplebuf_read(struct file *file, char __user *buf,
 	return n;					/* 5 return  */
 }
 
-static ssize_t simplebuf_write(struct file *file, const char __user *buf,
+static ssize_t sbpipe_write(struct file *file, const char __user *buf,
 			       size_t count, loff_t *ppos)
 {
-	struct simplebuf_dev *dev = file->private_data;
+	struct sbpipe_dev *dev = file->private_data;
 
 	if (count > sizeof(dev->data))
 		return -ENOSPC;			/* reject oversize */
@@ -80,14 +80,14 @@ static ssize_t simplebuf_write(struct file *file, const char __user *buf,
 		return -EFAULT;
 	dev->len = count;			/* commit          */
 	if (trace)
-		pr_info("simplebuf: write %zu bytes to dev %td: %.*s",
+		pr_info("sbpipe: write %zu bytes to dev %td: %.*s",
 			count, dev - devs, (int)dev->len, dev->data);
 	return count;				/* bytes consumed  */
 }
 
-static loff_t simplebuf_llseek(struct file *file, loff_t off, int whence)
+static loff_t sbpipe_llseek(struct file *file, loff_t off, int whence)
 {
-	struct simplebuf_dev *dev = file->private_data;
+	struct sbpipe_dev *dev = file->private_data;
 	loff_t pos;					/* draft  */
 
 	switch (whence) {
@@ -103,51 +103,51 @@ static loff_t simplebuf_llseek(struct file *file, loff_t off, int whence)
 }
 
 /* One table of code for every device: code is shared, state is not */
-static const struct file_operations simplebuf_fops = {
+static const struct file_operations sbpipe_fops = {
 	.owner		= THIS_MODULE,	/* pin the module while a file is open */
-	.open		= simplebuf_open,
-	.release	= simplebuf_release,
-	.read		= simplebuf_read,
-	.write		= simplebuf_write,
-	.llseek		= simplebuf_llseek,
+	.open		= sbpipe_open,
+	.release	= sbpipe_release,
+	.read		= sbpipe_read,
+	.write		= sbpipe_write,
+	.llseek		= sbpipe_llseek,
 };
 
-static int __init simplebuf_init(void)
+static int __init sbpipe_init(void)
 {
 	struct device *d;
 	int ret, i;			/* i signed: the ladder counts down past 0 */
 
-	pr_info("simplebuf: init started\n");
+	pr_info("sbpipe: init started\n");
 	if (trace != 0 && trace != 1) {
-		pr_err("simplebuf: trace must be 0 or 1, got %d\n", trace);
+		pr_err("sbpipe: trace must be 0 or 1, got %d\n", trace);
 		return -EINVAL;		/* exit() will not be called */
 	}
-	ret = alloc_chrdev_region(&base_dev, 0, NDEVS, "simplebuf");
+	ret = alloc_chrdev_region(&base_dev, 0, NDEVS, "sbpipe");
 	if (ret)
 		return ret;		/* first resource: nothing to undo */
 
-	sb_class = class_create("simplebuf");
+	sb_class = class_create("sbpipe");
 	if (IS_ERR(sb_class)) {
 		ret = PTR_ERR(sb_class);
 		goto err_unregister;
 	}
 
 	for (i = 0; i < NDEVS; i++) {
-		cdev_init(&devs[i].cdev, &simplebuf_fops);
+		cdev_init(&devs[i].cdev, &sbpipe_fops);
 		devs[i].cdev.owner = THIS_MODULE;	/* after cdev_init(): it zeroes the cdev */
 		ret = cdev_add(&devs[i].cdev, sb_devt(i), 1);	/* live from here on */
 		if (ret)
 			goto err_devices;
 
 		/* announce AFTER cdev_add(): the node can be opened at once */
-		d = device_create(sb_class, NULL, sb_devt(i), NULL, "simplebuf%d", i);
+		d = device_create(sb_class, NULL, sb_devt(i), NULL, "sbpipe%d", i);
 		if (IS_ERR(d)) {
 			ret = PTR_ERR(d);
 			goto err_cdev;
 		}
 	}
 
-	pr_info("simplebuf: loaded, %d devices at %u:%u (trace=%d)\n",
+	pr_info("sbpipe: loaded, %d devices at %u:%u (trace=%d)\n",
 		NDEVS, MAJOR(base_dev), MINOR(base_dev), trace);
 	return 0;
 
@@ -164,7 +164,7 @@ err_unregister:
 	return ret;
 }
 
-static void __exit simplebuf_exit(void)
+static void __exit sbpipe_exit(void)
 {
 	int i = NDEVS;
 
@@ -174,10 +174,10 @@ static void __exit simplebuf_exit(void)
 	}
 	class_destroy(sb_class);
 	unregister_chrdev_region(base_dev, NDEVS);	/* same first, same count */
-	pr_info("simplebuf: unloaded\n");
+	pr_info("sbpipe: unloaded\n");
 }
 
-module_init(simplebuf_init);
-module_exit(simplebuf_exit);
+module_init(sbpipe_init);
+module_exit(sbpipe_exit);
 MODULE_LICENSE("GPL");
-MODULE_DESCRIPTION("simplebuf: memory-backed character device (LDD demo)");
+MODULE_DESCRIPTION("sbpipe: memory-backed character device (LDD demo)");
