@@ -9,3 +9,5 @@ modules.order
 *~
 /tests/test_nonblock
 /tests/test_signal
+/tests/test_atomic_nonblock
+/tests/test_atomic_blocking

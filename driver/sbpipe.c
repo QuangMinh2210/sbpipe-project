@@ -1,6 +1,7 @@
 /* Derived from reference/simplebuf.c (Lecture9/step12.c).
- * Stage: ring buffer, mutex, blocking I/O, EOF and O_NONBLOCK.
- * 64-byte atomic writes and poll come later.
+ * Stage: ring buffer, blocking I/O, EOF, O_NONBLOCK,
+ * and atomic writes up to 64 bytes.
+ * poll comes later.
  */
 #include <linux/init.h>
 #include <linux/module.h>
@@ -16,10 +17,11 @@
 #include <linux/compiler.h>
 
 #define NDEVS 2
+#define SBPIPE_ATOMIC_LIMIT 64U
 
 static unsigned int capacity = 4096;
 module_param(capacity, uint, 0444);
-MODULE_PARM_DESC(capacity, "Buffer capacity in bytes");
+MODULE_PARM_DESC(capacity, "Buffer capacity in bytes (minimum 64)");
 
 static int trace;
 module_param(trace, int, 0444);
@@ -81,7 +83,6 @@ static int sbpipe_release(struct inode *inode, struct file *file)
         WRITE_ONCE(dev->writers, dev->writers - 1);
         mutex_unlock(&dev->lock);
 
-        /* Readers must notice when the last writer closes. */
         wake_up_interruptible(&dev->readq);
     }
 
@@ -108,7 +109,6 @@ static ssize_t sbpipe_read(struct file *file, char __user *buf,
         if (dev->used > 0)
             break;
 
-        /* Empty buffer and no writers: EOF. */
         if (dev->writers == 0) {
             mutex_unlock(&dev->lock);
             return 0;
@@ -119,7 +119,6 @@ static ssize_t sbpipe_read(struct file *file, char __user *buf,
             return -EAGAIN;
         }
 
-        /* Never hold the mutex while waiting for data. */
         mutex_unlock(&dev->lock);
 
         ret = wait_event_interruptible(dev->readq,
@@ -130,7 +129,6 @@ static ssize_t sbpipe_read(struct file *file, char __user *buf,
             return -ERESTARTSYS;
     }
 
-    /* The mutex is still held here. */
     n = min_t(size_t, count, dev->used);
     first = min_t(size_t, n, capacity - dev->read_pos);
 
@@ -145,7 +143,6 @@ static ssize_t sbpipe_read(struct file *file, char __user *buf,
         goto out_unlock;
     }
 
-    /* Consume data only after all copies succeed. */
     dev->read_pos = (dev->read_pos + n) % capacity;
     WRITE_ONCE(dev->used, dev->used - n);
     ret = n;
@@ -168,18 +165,25 @@ static ssize_t sbpipe_write(struct file *file, const char __user *buf,
 {
     struct sbpipe_dev *dev = file->private_data;
     char *tmp;
-    size_t available, n, first;
+    size_t available, needed, n, first;
     ssize_t ret;
 
     if (count == 0)
         return 0;
+
+    /*
+     * Small writes require space for the entire request.
+     * Large writes may proceed when at least one byte fits.
+     */
+    needed = count <= SBPIPE_ATOMIC_LIMIT ? count : 1;
 
     for (;;) {
         if (mutex_lock_interruptible(&dev->lock))
             return -ERESTARTSYS;
 
         available = capacity - dev->used;
-        if (available > 0)
+
+        if (available >= needed)
             break;
 
         if (file->f_flags & O_NONBLOCK) {
@@ -187,17 +191,19 @@ static ssize_t sbpipe_write(struct file *file, const char __user *buf,
             return -EAGAIN;
         }
 
-        /* Never hold the mutex while waiting for space. */
         mutex_unlock(&dev->lock);
 
         ret = wait_event_interruptible(dev->writeq,
-                READ_ONCE(dev->used) < capacity);
+                capacity - READ_ONCE(dev->used) >= needed);
 
         if (ret)
             return -ERESTARTSYS;
     }
 
-    /* The mutex is still held here. */
+    /*
+     * Mutex remains held.
+     * For count <= 64, sufficient space guarantees n == count.
+     */
     n = min_t(size_t, count, available);
 
     tmp = kmalloc(n, GFP_KERNEL);
@@ -206,7 +212,6 @@ static ssize_t sbpipe_write(struct file *file, const char __user *buf,
         goto out_unlock;
     }
 
-    /* Stage user data before changing the ring buffer. */
     if (copy_from_user(tmp, buf, n)) {
         kfree(tmp);
         ret = -EFAULT;
@@ -255,8 +260,11 @@ static int __init sbpipe_init(void)
     if (trace != 0 && trace != 1)
         return -EINVAL;
 
-    if (capacity == 0)
+    if (capacity < SBPIPE_ATOMIC_LIMIT) {
+        pr_err("sbpipe: capacity must be at least %u\n",
+               SBPIPE_ATOMIC_LIMIT);
         return -EINVAL;
+    }
 
     for (i = 0; i < NDEVS; i++) {
         devs[i].data = kzalloc(capacity, GFP_KERNEL);
@@ -346,4 +354,4 @@ module_init(sbpipe_init);
 module_exit(sbpipe_exit);
 
 MODULE_LICENSE("GPL");
-MODULE_DESCRIPTION("sbpipe: blocking ring-buffer device, development stage");
+MODULE_DESCRIPTION("sbpipe: ring-buffer device with atomic small writes");
