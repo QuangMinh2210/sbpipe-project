@@ -194,8 +194,6 @@ Khi đọc stack, phải dùng đúng file `.ko` đã tạo ra stack để ánh 
 
 ## 10. Nguồn tham khảo
 
-- Đề bài tập lớn học phần Lập trình điều khiển thiết bị, học kỳ I năm học 2026–2027.
-- Mã nguồn trên lớp `Lecture9/step12.c`, lưu bản gốc tại `reference/simplebuf.c`.
 - [Linux Kbuild: Building External Modules](https://docs.kernel.org/kbuild/modules.html).
 - [Linux kernel: Driver Basics, wait queues](https://docs.kernel.org/driver-api/basics.html).
 - [Linux man-pages: read(2)](https://man7.org/linux/man-pages/man2/read.2.html), [write(2)](https://man7.org/linux/man-pages/man2/write.2.html), [poll(2)](https://man7.org/linux/man-pages/man2/poll.2.html), [signal(7)](https://man7.org/linux/man-pages/man7/signal.7.html).
