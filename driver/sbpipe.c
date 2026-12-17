@@ -1,5 +1,6 @@
-/* Developed from Lecture9/step12.c.
- * Stage: two devices with dynamically allocated buffers.
+/* Derived from reference/simplebuf.c (Lecture9/step12.c).
+ * Stage: ring buffer, stream I/O and per-device mutex.
+ * Blocking I/O, writer tracking, 64-byte atomic writes and poll come later.
  */
 #include <linux/init.h>
 #include <linux/module.h>
@@ -9,6 +10,8 @@
 #include <linux/cdev.h>
 #include <linux/device.h>
 #include <linux/slab.h>
+#include <linux/mutex.h>
+#include <linux/string.h>
 
 #define NDEVS 2
 
@@ -22,7 +25,10 @@ MODULE_PARM_DESC(trace, "Log each callback: 0 = off, 1 = on");
 
 struct sbpipe_dev {
     char *data;
-    size_t len;
+    size_t read_pos;
+    size_t write_pos;
+    size_t used;
+    struct mutex lock;
     struct cdev cdev;
 };
 
@@ -43,10 +49,9 @@ static int sbpipe_open(struct inode *inode, struct file *file)
     file->private_data = dev;
 
     if (trace)
-        pr_info("sbpipe: open, minor %u (dev %td)\n",
-                iminor(inode), dev - devs);
+        pr_info("sbpipe: open, dev %td\n", dev - devs);
 
-    return 0;
+    return stream_open(inode, file);
 }
 
 static int sbpipe_release(struct inode *inode, struct file *file)
@@ -63,69 +68,105 @@ static ssize_t sbpipe_read(struct file *file, char __user *buf,
                           size_t count, loff_t *ppos)
 {
     struct sbpipe_dev *dev = file->private_data;
-    size_t n;
+    size_t n, first;
+    ssize_t ret;
 
-    if (*ppos >= dev->len)
+    if (count == 0)
         return 0;
 
-    n = min_t(size_t, count, dev->len - *ppos);
+    if (mutex_lock_interruptible(&dev->lock))
+        return -ERESTARTSYS;
 
-    if (copy_to_user(buf, dev->data + *ppos, n))
-        return -EFAULT;
+    /* Temporary behavior until wait queues and EOF are implemented. */
+    if (dev->used == 0) {
+        ret = -EAGAIN;
+        goto out_unlock;
+    }
 
-    *ppos += n;
-    return n;
+    n = min_t(size_t, count, dev->used);
+    first = min_t(size_t, n, capacity - dev->read_pos);
+
+    if (copy_to_user(buf, dev->data + dev->read_pos, first)) {
+        ret = -EFAULT;
+        goto out_unlock;
+    }
+
+    if (n > first &&
+        copy_to_user(buf + first, dev->data, n - first)) {
+        ret = -EFAULT;
+        goto out_unlock;
+    }
+
+    /* Consume data only after all copies succeed. */
+    dev->read_pos = (dev->read_pos + n) % capacity;
+    dev->used -= n;
+    ret = n;
+
+    if (trace)
+        pr_info("sbpipe: read %zu bytes from dev %td, used=%zu\n",
+                n, dev - devs, dev->used);
+
+out_unlock:
+    mutex_unlock(&dev->lock);
+    return ret;
 }
 
 static ssize_t sbpipe_write(struct file *file, const char __user *buf,
                            size_t count, loff_t *ppos)
 {
     struct sbpipe_dev *dev = file->private_data;
-
-    if (count > capacity)
-        return -ENOSPC;
+    char *tmp;
+    size_t available, n, first;
+    ssize_t ret;
 
     if (count == 0)
         return 0;
 
-    dev->len = 0;
+    if (mutex_lock_interruptible(&dev->lock))
+        return -ERESTARTSYS;
 
-    if (copy_from_user(dev->data, buf, count))
-        return -EFAULT;
+    available = capacity - dev->used;
 
-    dev->len = count;
-
-    if (trace)
-        pr_info("sbpipe: write %zu bytes to dev %td: %.*s",
-                count, dev - devs, (int)dev->len, dev->data);
-
-    return count;
-}
-
-static loff_t sbpipe_llseek(struct file *file, loff_t off, int whence)
-{
-    struct sbpipe_dev *dev = file->private_data;
-    loff_t pos;
-
-    switch (whence) {
-    case SEEK_SET:
-        pos = off;
-        break;
-    case SEEK_CUR:
-        pos = file->f_pos + off;
-        break;
-    case SEEK_END:
-        pos = dev->len + off;
-        break;
-    default:
-        return -EINVAL;
+    /* Temporary behavior until wait queues are implemented. */
+    if (available == 0) {
+        ret = -EAGAIN;
+        goto out_unlock;
     }
 
-    if (pos < 0 || pos > capacity)
-        return -EINVAL;
+    n = min_t(size_t, count, available);
 
-    file->f_pos = pos;
-    return pos;
+    tmp = kmalloc(n, GFP_KERNEL);
+    if (!tmp) {
+        ret = -ENOMEM;
+        goto out_unlock;
+    }
+
+    /* Stage user data so EFAULT does not change the ring. */
+    if (copy_from_user(tmp, buf, n)) {
+        kfree(tmp);
+        ret = -EFAULT;
+        goto out_unlock;
+    }
+
+    first = min_t(size_t, n, capacity - dev->write_pos);
+    memcpy(dev->data + dev->write_pos, tmp, first);
+
+    if (n > first)
+        memcpy(dev->data, tmp + first, n - first);
+
+    kfree(tmp);
+
+    dev->write_pos = (dev->write_pos + n) % capacity;
+    dev->used += n;
+    ret = n;
+
+    if (trace)
+        pr_info("sbpipe: wrote %zu bytes to dev %td, used=%zu\n",
+                n, dev - devs, dev->used);
+
+out_unlock:
+    mutex_unlock(&dev->lock);
+    return ret;
 }
 
 static const struct file_operations sbpipe_fops = {
@@ -134,7 +175,6 @@ static const struct file_operations sbpipe_fops = {
     .release = sbpipe_release,
     .read = sbpipe_read,
     .write = sbpipe_write,
-    .llseek = sbpipe_llseek,
 };
 
 static int __init sbpipe_init(void)
@@ -143,23 +183,23 @@ static int __init sbpipe_init(void)
     int ret;
     int i;
 
-    pr_info("sbpipe: init started\n");
-
-    if (trace != 0 && trace != 1) {
-        pr_err("sbpipe: trace must be 0 or 1, got %d\n", trace);
+    if (trace != 0 && trace != 1)
         return -EINVAL;
-    }
 
     if (capacity == 0)
         return -EINVAL;
 
-    /* Allocate one independent buffer per device. */
     for (i = 0; i < NDEVS; i++) {
         devs[i].data = kzalloc(capacity, GFP_KERNEL);
         if (!devs[i].data) {
             ret = -ENOMEM;
             goto err_buffers;
         }
+
+        devs[i].read_pos = 0;
+        devs[i].write_pos = 0;
+        devs[i].used = 0;
+        mutex_init(&devs[i].lock);
     }
 
     ret = alloc_chrdev_region(&base_dev, 0, NDEVS, "sbpipe");
@@ -188,8 +228,8 @@ static int __init sbpipe_init(void)
         }
     }
 
-    pr_info("sbpipe: loaded, %d devices at %u:%u (trace=%d)\n",
-            NDEVS, MAJOR(base_dev), MINOR(base_dev), trace);
+    pr_info("sbpipe: loaded, %d devices, capacity=%u, major=%u\n",
+            NDEVS, capacity, MAJOR(base_dev));
 
     return 0;
 
@@ -233,4 +273,4 @@ module_init(sbpipe_init);
 module_exit(sbpipe_exit);
 
 MODULE_LICENSE("GPL");
-MODULE_DESCRIPTION("sbpipe: memory-backed character device");
+MODULE_DESCRIPTION("sbpipe: ring-buffer character device, development stage");
