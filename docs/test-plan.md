@@ -252,7 +252,3 @@ Lần tổng hợp đã quan sát đạt: `logs/run-20261217-112446-15587/`, 31 
 - Bằng chứng dò lỗi gồm các log 30/31/32 nêu trong `docs/concurrency-bug.md`.
 
 Phụ lục báo cáo phải giữ toàn bộ log của lần chạy cuối và kết quả dmesg nguyên văn. Ảnh và trích đoạn trong phần kết quả chính chỉ là minh họa. Nếu có lần chạy tổng hợp mới, cập nhật đường dẫn/kết quả trong tài liệu theo lần mới đó, giữ lại thư mục cũ để truy vết.
-
-## 6. Giới hạn của kết luận
-
-Một lần stress hữu hạn và các phép chờ có giới hạn thời gian là bằng chứng thực nghiệm, không chứng minh mọi lịch thực thi đều đúng. Kiểm thử được kết hợp với phân tích biến dùng chung, bất biến vòng đệm và thứ tự lock/wait/wake trong source. Các hành vi nội bộ như gọi stream_open, không dùng spinlock và giải phóng mọi nhánh cấp phát còn được xác nhận bằng đọc mã; test API chỉ quan sát được tác động bên ngoài.
