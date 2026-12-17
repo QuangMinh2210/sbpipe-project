@@ -1,6 +1,6 @@
 /* Derived from reference/simplebuf.c (Lecture9/step12.c).
- * Stage: ring buffer, stream I/O and per-device mutex.
- * Blocking I/O, writer tracking, 64-byte atomic writes and poll come later.
+ * Stage: ring buffer, mutex, blocking I/O, EOF and O_NONBLOCK.
+ * 64-byte atomic writes and poll come later.
  */
 #include <linux/init.h>
 #include <linux/module.h>
@@ -12,6 +12,8 @@
 #include <linux/slab.h>
 #include <linux/mutex.h>
 #include <linux/string.h>
+#include <linux/wait.h>
+#include <linux/compiler.h>
 
 #define NDEVS 2
 
@@ -28,7 +30,10 @@ struct sbpipe_dev {
     size_t read_pos;
     size_t write_pos;
     size_t used;
+    unsigned int writers;
     struct mutex lock;
+    wait_queue_head_t readq;
+    wait_queue_head_t writeq;
     struct cdev cdev;
 };
 
@@ -45,18 +50,40 @@ static int sbpipe_open(struct inode *inode, struct file *file)
 {
     struct sbpipe_dev *dev =
         container_of(inode->i_cdev, struct sbpipe_dev, cdev);
+    int ret;
+
+    ret = stream_open(inode, file);
+    if (ret)
+        return ret;
 
     file->private_data = dev;
+
+    if (file->f_mode & FMODE_WRITE) {
+        if (mutex_lock_interruptible(&dev->lock))
+            return -ERESTARTSYS;
+
+        WRITE_ONCE(dev->writers, dev->writers + 1);
+        mutex_unlock(&dev->lock);
+    }
 
     if (trace)
         pr_info("sbpipe: open, dev %td\n", dev - devs);
 
-    return stream_open(inode, file);
+    return 0;
 }
 
 static int sbpipe_release(struct inode *inode, struct file *file)
 {
     struct sbpipe_dev *dev = file->private_data;
+
+    if (file->f_mode & FMODE_WRITE) {
+        mutex_lock(&dev->lock);
+        WRITE_ONCE(dev->writers, dev->writers - 1);
+        mutex_unlock(&dev->lock);
+
+        /* Readers must notice when the last writer closes. */
+        wake_up_interruptible(&dev->readq);
+    }
 
     if (trace)
         pr_info("sbpipe: release, dev %td\n", dev - devs);
@@ -74,15 +101,36 @@ static ssize_t sbpipe_read(struct file *file, char __user *buf,
     if (count == 0)
         return 0;
 
-    if (mutex_lock_interruptible(&dev->lock))
-        return -ERESTARTSYS;
+    for (;;) {
+        if (mutex_lock_interruptible(&dev->lock))
+            return -ERESTARTSYS;
 
-    /* Temporary behavior until wait queues and EOF are implemented. */
-    if (dev->used == 0) {
-        ret = -EAGAIN;
-        goto out_unlock;
+        if (dev->used > 0)
+            break;
+
+        /* Empty buffer and no writers: EOF. */
+        if (dev->writers == 0) {
+            mutex_unlock(&dev->lock);
+            return 0;
+        }
+
+        if (file->f_flags & O_NONBLOCK) {
+            mutex_unlock(&dev->lock);
+            return -EAGAIN;
+        }
+
+        /* Never hold the mutex while waiting for data. */
+        mutex_unlock(&dev->lock);
+
+        ret = wait_event_interruptible(dev->readq,
+                READ_ONCE(dev->used) > 0 ||
+                READ_ONCE(dev->writers) == 0);
+
+        if (ret)
+            return -ERESTARTSYS;
     }
 
+    /* The mutex is still held here. */
     n = min_t(size_t, count, dev->used);
     first = min_t(size_t, n, capacity - dev->read_pos);
 
@@ -99,7 +147,7 @@ static ssize_t sbpipe_read(struct file *file, char __user *buf,
 
     /* Consume data only after all copies succeed. */
     dev->read_pos = (dev->read_pos + n) % capacity;
-    dev->used -= n;
+    WRITE_ONCE(dev->used, dev->used - n);
     ret = n;
 
     if (trace)
@@ -108,6 +156,10 @@ static ssize_t sbpipe_read(struct file *file, char __user *buf,
 
 out_unlock:
     mutex_unlock(&dev->lock);
+
+    if (ret > 0)
+        wake_up_interruptible(&dev->writeq);
+
     return ret;
 }
 
@@ -122,17 +174,30 @@ static ssize_t sbpipe_write(struct file *file, const char __user *buf,
     if (count == 0)
         return 0;
 
-    if (mutex_lock_interruptible(&dev->lock))
-        return -ERESTARTSYS;
+    for (;;) {
+        if (mutex_lock_interruptible(&dev->lock))
+            return -ERESTARTSYS;
 
-    available = capacity - dev->used;
+        available = capacity - dev->used;
+        if (available > 0)
+            break;
 
-    /* Temporary behavior until wait queues are implemented. */
-    if (available == 0) {
-        ret = -EAGAIN;
-        goto out_unlock;
+        if (file->f_flags & O_NONBLOCK) {
+            mutex_unlock(&dev->lock);
+            return -EAGAIN;
+        }
+
+        /* Never hold the mutex while waiting for space. */
+        mutex_unlock(&dev->lock);
+
+        ret = wait_event_interruptible(dev->writeq,
+                READ_ONCE(dev->used) < capacity);
+
+        if (ret)
+            return -ERESTARTSYS;
     }
 
+    /* The mutex is still held here. */
     n = min_t(size_t, count, available);
 
     tmp = kmalloc(n, GFP_KERNEL);
@@ -141,7 +206,7 @@ static ssize_t sbpipe_write(struct file *file, const char __user *buf,
         goto out_unlock;
     }
 
-    /* Stage user data so EFAULT does not change the ring. */
+    /* Stage user data before changing the ring buffer. */
     if (copy_from_user(tmp, buf, n)) {
         kfree(tmp);
         ret = -EFAULT;
@@ -157,7 +222,7 @@ static ssize_t sbpipe_write(struct file *file, const char __user *buf,
     kfree(tmp);
 
     dev->write_pos = (dev->write_pos + n) % capacity;
-    dev->used += n;
+    WRITE_ONCE(dev->used, dev->used + n);
     ret = n;
 
     if (trace)
@@ -166,6 +231,10 @@ static ssize_t sbpipe_write(struct file *file, const char __user *buf,
 
 out_unlock:
     mutex_unlock(&dev->lock);
+
+    if (ret > 0)
+        wake_up_interruptible(&dev->readq);
+
     return ret;
 }
 
@@ -199,7 +268,11 @@ static int __init sbpipe_init(void)
         devs[i].read_pos = 0;
         devs[i].write_pos = 0;
         devs[i].used = 0;
+        devs[i].writers = 0;
+
         mutex_init(&devs[i].lock);
+        init_waitqueue_head(&devs[i].readq);
+        init_waitqueue_head(&devs[i].writeq);
     }
 
     ret = alloc_chrdev_region(&base_dev, 0, NDEVS, "sbpipe");
@@ -273,4 +346,4 @@ module_init(sbpipe_init);
 module_exit(sbpipe_exit);
 
 MODULE_LICENSE("GPL");
-MODULE_DESCRIPTION("sbpipe: ring-buffer character device, development stage");
+MODULE_DESCRIPTION("sbpipe: blocking ring-buffer device, development stage");
