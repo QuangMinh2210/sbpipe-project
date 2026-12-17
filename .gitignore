@@ -11,3 +11,5 @@ modules.order
 /tests/test_signal
 /tests/test_atomic_nonblock
 /tests/test_atomic_blocking
+/tests/test_poll
+/tests/test_poll_wakeup

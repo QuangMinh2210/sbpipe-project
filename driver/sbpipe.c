@@ -1,7 +1,6 @@
 /* Derived from reference/simplebuf.c (Lecture9/step12.c).
- * Stage: ring buffer, blocking I/O, EOF, O_NONBLOCK,
- * and atomic writes up to 64 bytes.
- * poll comes later.
+ * Ring buffer, blocking I/O, EOF, O_NONBLOCK,
+ * atomic writes up to 64 bytes, and poll.
  */
 #include <linux/init.h>
 #include <linux/module.h>
@@ -15,6 +14,7 @@
 #include <linux/string.h>
 #include <linux/wait.h>
 #include <linux/compiler.h>
+#include <linux/poll.h>
 
 #define NDEVS 2
 #define SBPIPE_ATOMIC_LIMIT 64U
@@ -83,6 +83,7 @@ static int sbpipe_release(struct inode *inode, struct file *file)
         WRITE_ONCE(dev->writers, dev->writers - 1);
         mutex_unlock(&dev->lock);
 
+        /* Wake readers so they can detect EOF. */
         wake_up_interruptible(&dev->readq);
     }
 
@@ -119,6 +120,7 @@ static ssize_t sbpipe_read(struct file *file, char __user *buf,
             return -EAGAIN;
         }
 
+        /* Release the lock before waiting. */
         mutex_unlock(&dev->lock);
 
         ret = wait_event_interruptible(dev->readq,
@@ -127,8 +129,11 @@ static ssize_t sbpipe_read(struct file *file, char __user *buf,
 
         if (ret)
             return -ERESTARTSYS;
+
+        /* Loop back, acquire the lock, and recheck. */
     }
 
+    /* The mutex remains held here. */
     n = min_t(size_t, count, dev->used);
     first = min_t(size_t, n, capacity - dev->read_pos);
 
@@ -143,6 +148,7 @@ static ssize_t sbpipe_read(struct file *file, char __user *buf,
         goto out_unlock;
     }
 
+    /* Commit only after all copies succeed. */
     dev->read_pos = (dev->read_pos + n) % capacity;
     WRITE_ONCE(dev->used, dev->used - n);
     ret = n;
@@ -172,7 +178,7 @@ static ssize_t sbpipe_write(struct file *file, const char __user *buf,
         return 0;
 
     /*
-     * Small writes require space for the entire request.
+     * Small writes require space for the whole request.
      * Large writes may proceed when at least one byte fits.
      */
     needed = count <= SBPIPE_ATOMIC_LIMIT ? count : 1;
@@ -191,6 +197,7 @@ static ssize_t sbpipe_write(struct file *file, const char __user *buf,
             return -EAGAIN;
         }
 
+        /* Release the lock before waiting. */
         mutex_unlock(&dev->lock);
 
         ret = wait_event_interruptible(dev->writeq,
@@ -201,8 +208,8 @@ static ssize_t sbpipe_write(struct file *file, const char __user *buf,
     }
 
     /*
-     * Mutex remains held.
-     * For count <= 64, sufficient space guarantees n == count.
+     * The mutex remains held.
+     * For count <= 64, enough space guarantees n == count.
      */
     n = min_t(size_t, count, available);
 
@@ -212,6 +219,7 @@ static ssize_t sbpipe_write(struct file *file, const char __user *buf,
         goto out_unlock;
     }
 
+    /* Stage user data before modifying the ring buffer. */
     if (copy_from_user(tmp, buf, n)) {
         kfree(tmp);
         ret = -EFAULT;
@@ -243,12 +251,38 @@ out_unlock:
     return ret;
 }
 
+static __poll_t sbpipe_poll(struct file *file, poll_table *wait)
+{
+    struct sbpipe_dev *dev = file->private_data;
+    __poll_t mask = 0;
+
+    /* Register before checking state to avoid a missed wakeup. */
+    poll_wait(file, &dev->readq, wait);
+    poll_wait(file, &dev->writeq, wait);
+
+    mutex_lock(&dev->lock);
+
+    if (dev->used > 0)
+        mask |= EPOLLIN | EPOLLRDNORM;
+
+    if (dev->used < capacity)
+        mask |= EPOLLOUT | EPOLLWRNORM;
+
+    if (dev->writers == 0)
+        mask |= EPOLLHUP;
+
+    mutex_unlock(&dev->lock);
+
+    return mask;
+}
+
 static const struct file_operations sbpipe_fops = {
     .owner = THIS_MODULE,
     .open = sbpipe_open,
     .release = sbpipe_release,
     .read = sbpipe_read,
     .write = sbpipe_write,
+    .poll = sbpipe_poll,
 };
 
 static int __init sbpipe_init(void)
@@ -303,6 +337,7 @@ static int __init sbpipe_init(void)
 
         d = device_create(sb_class, NULL, sb_devt(i),
                           NULL, "sbpipe%d", i);
+
         if (IS_ERR(d)) {
             ret = PTR_ERR(d);
             goto err_cdev;
@@ -322,6 +357,7 @@ err_devices:
         device_destroy(sb_class, sb_devt(i));
         cdev_del(&devs[i].cdev);
     }
+
     class_destroy(sb_class);
 
 err_unregister:
@@ -354,4 +390,4 @@ module_init(sbpipe_init);
 module_exit(sbpipe_exit);
 
 MODULE_LICENSE("GPL");
-MODULE_DESCRIPTION("sbpipe: ring-buffer device with atomic small writes");
+MODULE_DESCRIPTION("sbpipe: ring-buffer device with atomic writes and poll");
