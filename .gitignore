@@ -13,3 +13,4 @@ modules.order
 /tests/test_atomic_blocking
 /tests/test_poll
 /tests/test_poll_wakeup
+/tests/test_efault
