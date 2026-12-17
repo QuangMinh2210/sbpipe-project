@@ -14,3 +14,4 @@ modules.order
 /tests/test_poll
 /tests/test_poll_wakeup
 /tests/test_efault
+/tests/test_basic
